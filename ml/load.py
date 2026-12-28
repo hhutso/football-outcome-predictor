@@ -8,7 +8,7 @@ import psycopg
 
 EASTERN = ZoneInfo("America/New_York")  # nflverse game times are US Eastern
 
-TEAMS_SQL = """
+UPSERT_TEAMS_SQL = """
 INSERT INTO teams (team_id, name, conference, division)
 VALUES (%(team_id)s, %(name)s, %(conference)s, %(division)s)
 ON CONFLICT (team_id) DO UPDATE SET
@@ -17,12 +17,13 @@ ON CONFLICT (team_id) DO UPDATE SET
   division = EXCLUDED.division
 """
 
-GAMES_SQL = """
+UPSERT_GAMES_SQL = """
 INSERT INTO games (game_id, season, week, game_type, kickoff_at, home_team_id, away_team_id,
                    home_score, away_score, neutral_site, home_rest, away_rest, spread_line)
 VALUES (%(game_id)s, %(season)s, %(week)s, %(game_type)s, %(kickoff_at)s, %(home_team_id)s,
         %(away_team_id)s, %(home_score)s, %(away_score)s, %(neutral_site)s, %(home_rest)s,
         %(away_rest)s, %(spread_line)s)
+-- On rerun, update only what changes after the schedule is set
 ON CONFLICT (game_id) DO UPDATE SET
   kickoff_at = EXCLUDED.kickoff_at,
   home_score = EXCLUDED.home_score,
@@ -66,14 +67,14 @@ games = [
     for g in nfl.load_schedules(seasons).to_dicts()
 ]
 
-# DATABASE_URL is for Neon later; locally the default points at Docker on port 5433
+# Not DB_URL like Java: psycopg needs a postgresql:// URL, not a jdbc: one. Set it for Neon later.
 with psycopg.connect(
     os.environ.get("DATABASE_URL", "postgresql://app@localhost:5433/football"),
     password=os.environ["DB_PASSWORD"],
 ) as conn:
     with conn.cursor() as cur:
-        cur.executemany(TEAMS_SQL, teams)  # teams first: games reference them
-        cur.executemany(GAMES_SQL, games)
+        cur.executemany(UPSERT_TEAMS_SQL, teams)  # teams first: games reference them
+        cur.executemany(UPSERT_GAMES_SQL, games)
 # Leaving the "with" block commits; an error anywhere rolls everything back
 
 print(f"Loaded {len(teams)} teams and {len(games)} games for seasons {seasons}")
