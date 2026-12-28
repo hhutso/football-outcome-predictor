@@ -2,7 +2,7 @@
 
 A web app that predicts NFL game outcomes from play-by-play data.
 
-**Status:** in progress. The database and data loading work; the API, model and frontend are not built yet.
+**Status:** in progress. The database, data loading and the `GET /games` endpoint work; the model, predictions and frontend are not built yet.
 
 ## Tech stack
 | Layer | Choice |
