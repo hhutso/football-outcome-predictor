@@ -1,3 +1,4 @@
 nflreadpy
+polars
 psycopg[binary]
 tzdata
