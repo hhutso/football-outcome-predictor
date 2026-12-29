@@ -8,6 +8,10 @@ import psycopg
 
 EASTERN = ZoneInfo("America/New_York")  # nflverse game times are US Eastern
 
+# Schedules use a team's abbreviation from before it moved, but load_teams() and play-by-play
+# only use the current one. Mapping to current keeps one ID per franchise across all tables.
+OLD_TEAM_IDS = {"STL": "LA", "SD": "LAC", "OAK": "LV"}
+
 UPSERT_TEAMS_SQL = """
 INSERT INTO teams (team_id, name, conference, division)
 VALUES (%(team_id)s, %(name)s, %(conference)s, %(division)s)
@@ -23,9 +27,15 @@ INSERT INTO games (game_id, season, week, game_type, kickoff_at, home_team_id, a
 VALUES (%(game_id)s, %(season)s, %(week)s, %(game_type)s, %(kickoff_at)s, %(home_team_id)s,
         %(away_team_id)s, %(home_score)s, %(away_score)s, %(neutral_site)s, %(home_rest)s,
         %(away_rest)s, %(spread_line)s)
--- On rerun, update only what changes after the schedule is set
+-- On rerun, take nflverse's latest values, since games can be moved or corrected
 ON CONFLICT (game_id) DO UPDATE SET
+  season = EXCLUDED.season,
+  week = EXCLUDED.week,
+  game_type = EXCLUDED.game_type,
   kickoff_at = EXCLUDED.kickoff_at,
+  home_team_id = EXCLUDED.home_team_id,
+  away_team_id = EXCLUDED.away_team_id,
+  neutral_site = EXCLUDED.neutral_site,
   home_score = EXCLUDED.home_score,
   away_score = EXCLUDED.away_score,
   home_rest = EXCLUDED.home_rest,
@@ -37,7 +47,6 @@ seasons = [int(s) for s in sys.argv[1:]]
 if not seasons:
     sys.exit("Usage: python load.py SEASON [SEASON ...]")
 
-# Includes old abbreviations like OAK and SD, so older seasons' games match a team
 teams = [
     {
         "team_id": t["team_abbr"],
@@ -55,8 +64,8 @@ games = [
         "week": g["week"],
         "game_type": g["game_type"],  # REG, WC, DIV, CON, SB
         "kickoff_at": datetime.fromisoformat(f"{g['gameday']} {g['gametime']}").replace(tzinfo=EASTERN),
-        "home_team_id": g["home_team"],
-        "away_team_id": g["away_team"],
+        "home_team_id": OLD_TEAM_IDS.get(g["home_team"], g["home_team"]),
+        "away_team_id": OLD_TEAM_IDS.get(g["away_team"], g["away_team"]),
         "home_score": g["home_score"],
         "away_score": g["away_score"],
         "neutral_site": g["location"] == "Neutral",

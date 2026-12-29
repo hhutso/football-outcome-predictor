@@ -2,7 +2,7 @@
 
 A web app that predicts NFL game outcomes from play-by-play data.
 
-**Status:** in progress. The database, data loading and the `GET /games` endpoint work; the model, predictions and frontend are not built yet.
+**Status:** in progress. The database, the `GET /games` endpoint and data loading work: teams, games and per-team play-by-play stats (EPA per play, success rate, yards, turnovers) for 2015–2026. The model, predictions and frontend are not built yet.
 
 ## Tech stack
 | Layer | Choice |
@@ -29,14 +29,16 @@ Requires Docker, Java 25 and Python 3.
    cd api && ./mvnw spring-boot:run
    ```
 
-3. **Load teams and games.** Open a new terminal in the project root (the API keeps running in the first one) and pass one or more seasons to the script:
+3. **Load data.** Open a new terminal in the project root (the API keeps running in the first one). `load.py` loads teams and games, and `load_stats.py` loads per-team stats from play-by-play. Pass one or more seasons to each, and run `load.py` first, since stats reference games:
    ```bash
    export DB_PASSWORD="yourpassword"
    cd ml
    python -m venv .venv
    source .venv/bin/activate        # Windows Git Bash: source .venv/Scripts/activate
    pip install -r requirements.txt
-   python load.py 2025 2026
+   python load.py 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025 2026
+   python load_stats.py 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025 2026
    ```
+   Play-by-play data is large: if `load_stats.py` runs out of memory, load fewer seasons at a time.
 
 On Windows PowerShell, set variables with `$env:DB_PASSWORD="yourpassword"` and run `.\mvnw` instead of `./mvnw`.
