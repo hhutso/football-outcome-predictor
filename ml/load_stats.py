@@ -34,6 +34,7 @@ offense = plays.group_by("game_id", "posteam").agg(
     success_rate=pl.col("success").mean(),
     pass_yards=pl.col("passing_yards").sum().cast(pl.Int32),
     rush_yards=pl.col("rushing_yards").sum().cast(pl.Int32),
+    # Offensive turnovers only: fumbles on punts and kick returns are filtered out above
     turnovers=(pl.col("interception") + pl.col("fumble_lost")).sum().cast(pl.Int32),
 )
 
