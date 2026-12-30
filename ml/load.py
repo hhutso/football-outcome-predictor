@@ -13,12 +13,15 @@ EASTERN = ZoneInfo("America/New_York")  # nflverse game times are US Eastern
 OLD_TEAM_IDS = {"STL": "LA", "SD": "LAC", "OAK": "LV"}
 
 UPSERT_TEAMS_SQL = """
-INSERT INTO teams (team_id, name, conference, division)
-VALUES (%(team_id)s, %(name)s, %(conference)s, %(division)s)
+INSERT INTO teams (team_id, name, conference, division, primary_color, secondary_color)
+VALUES (%(team_id)s, %(name)s, %(conference)s, %(division)s, %(primary_color)s,
+        %(secondary_color)s)
 ON CONFLICT (team_id) DO UPDATE SET
   name = EXCLUDED.name,
   conference = EXCLUDED.conference,
-  division = EXCLUDED.division
+  division = EXCLUDED.division,
+  primary_color = EXCLUDED.primary_color,
+  secondary_color = EXCLUDED.secondary_color
 """
 
 UPSERT_GAMES_SQL = """
@@ -56,6 +59,8 @@ teams = [
         "name": t["team_name"],
         "conference": t["team_conf"],
         "division": t["team_division"],
+        "primary_color": t["team_color"],
+        "secondary_color": t["team_color2"],
     }
     for t in nfl.load_teams().to_dicts()
 ]

@@ -1,2 +1,195 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import type { PageProps } from './$types';
+
+	// `data` is whatever load() in +page.server.ts returned
+	let { data }: PageProps = $props();
+
+	// $derived recalculates when data changes; every game in the list is from the same week.
+	// The value matches one of the dropdown's options, so the dropdown shows the week on screen.
+	let first = $derived(data.predictions[0]);
+	let shownWeek = $derived(first ? `${first.season}-${first.week}` : '');
+
+	// Playoff rounds show the round (e.g. WC) instead of their week number
+	function weekLabel(gameType: string, week: number) {
+		return gameType === 'REG' ? `Week ${week}` : gameType;
+	}
+
+	// Putting the week in the URL makes load() in +page.server.ts run again for that week,
+	// and gives each week a link that works with the back button
+	function changeWeek(event: Event & { currentTarget: HTMLSelectElement }) {
+		const [season, week] = event.currentTarget.value.split('-');
+		goto(`?season=${season}&week=${week}`);
+	}
+
+	type Game = (typeof data.predictions)[number];
+
+	// Rounded once here so the away and home percentages always add up to 100
+	function homePercent(game: Game) {
+		return Math.round(game.homeWinProb * 100);
+	}
+
+	// A fixed time zone, because the page is rendered on the server, whose zone may differ from the viewer's
+	function formatKickoff(kickoffAt: string) {
+		return new Date(kickoffAt).toLocaleString('en-US', {
+			timeZone: 'America/New_York',
+			weekday: 'short',
+			hour: 'numeric',
+			minute: '2-digit',
+			timeZoneName: 'short'
+		});
+	}
+</script>
+
+<main>
+	<header>
+		{#if data.weeks.length > 0}
+			<!-- value= (not bind:value) because the URL decides the week; the dropdown only changes the URL -->
+			<select aria-label="Week" value={shownWeek} onchange={changeWeek}>
+				{#each data.weeks as w (`${w.season}-${w.week}`)}
+					<option value="{w.season}-{w.week}">{weekLabel(w.gameType, w.week)}</option>
+				{/each}
+			</select>
+		{/if}
+	</header>
+
+	{#if data.predictions.length === 0}
+		<p>No upcoming games</p>
+	{/if}
+
+	<ul>
+		{#each data.predictions as game (game.gameId)}
+			{@render gameCard(game, homePercent(game))}
+		{/each}
+	</ul>
+</main>
+
+<!-- A snippet is a reusable chunk of markup; here it lets home % be computed once per game -->
+{#snippet gameCard(game: Game, home: number)}
+	<li class="card">
+		<h2>{game.awayTeamId} vs. {game.homeTeamId}</h2>
+		<div class="kickoff">
+			{game.homeScore !== null ? 'Final' : formatKickoff(game.kickoffAt)}
+		</div>
+
+		<!-- Each class in the object is added only when its value is true -->
+		<div class={{ team: true, picked: home < 50 }}>
+			<span>{game.awayTeamId}</span>
+			<span class="score">{game.awayScore ?? ''}</span>
+			<span class="percent">{100 - home}%</span>
+		</div>
+		<div class={{ team: true, picked: home >= 50 }}>
+			<span>@ {game.homeTeamId}</span>
+			<span class="score">{game.homeScore ?? ''}</span>
+			<span class="percent">{home}%</span>
+		</div>
+
+		<!-- The bar's away part is as wide as the away team's win chance.
+		     A null color leaves out the style, so the CSS placeholder color shows instead. -->
+		<div class="bar" style:background={game.homeColor}>
+			<div class="away" style:width="{100 - home}%" style:background={game.awayColor}></div>
+		</div>
+	</li>
+{/snippet}
+
+<style>
+	/* The dark gradient sits on top of the photo so white text stays readable */
+	:global(body) {
+		margin: 0;
+		min-height: 100vh;
+		background:
+			linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
+			url('/allegiant.png') center / cover fixed;
+		color: white;
+		font-family: system-ui, sans-serif;
+	}
+
+	main {
+		max-width: 64rem;
+		margin: 0 auto;
+		padding: 1.5rem 1rem;
+	}
+
+	/* Impact is a bold, narrow font that ships with most computers, so nothing is downloaded */
+	select,
+	h2 {
+		font-family: Impact, 'Arial Narrow Bold', sans-serif;
+		font-weight: normal;
+		letter-spacing: 0.02em;
+	}
+
+	select {
+		font-size: 1.5rem;
+		color: white;
+		background: transparent;
+		border: none;
+		cursor: pointer;
+	}
+
+	/* The opened list uses the option's own background, so white text needs a dark one */
+	option {
+		background: #111827;
+	}
+
+	h2 {
+		font-size: 1.2rem;
+		margin: 0 0 0.25rem;
+	}
+
+	/* As many 14rem-wide columns as fit: 4 on a laptop, fewer on a phone */
+	ul {
+		list-style: none;
+		padding: 0;
+		margin-top: 2rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+		gap: 1.5rem;
+	}
+
+	/* See-through card that blurs the photo behind it; the wide shadow softens the edges */
+	.card {
+		background: rgb(0 0 0 / 0.45);
+		backdrop-filter: blur(6px);
+		border-radius: 0.75rem;
+		padding: 1rem;
+		box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.6);
+	}
+
+	.kickoff {
+		font-size: 0.8rem;
+		color: rgb(255 255 255 / 0.6);
+		margin-bottom: 0.5rem;
+	}
+
+	.team {
+		display: grid;
+		grid-template-columns: 1fr 3rem 3rem;
+		padding: 0.15rem 0;
+		color: rgb(255 255 255 / 0.6);
+	}
+
+	.team.picked {
+		color: white;
+		font-weight: 600;
+	}
+
+	.score,
+	.percent {
+		text-align: right;
+	}
+
+	/* Placeholder colors, used only when a team has no color saved */
+	.bar {
+		height: 0.6rem;
+		margin-top: 0.6rem;
+		border: 1px solid rgb(255 255 255 / 0.5);
+		border-radius: 999px;
+		background: #1d4ed8;
+		overflow: hidden;
+	}
+
+	.away {
+		height: 100%;
+		background: #9ca3af;
+	}
+</style>

@@ -11,6 +11,9 @@ public record Prediction(
 		OffsetDateTime kickoffAt,
 		String homeTeamId,
 		String awayTeamId,
+		// Hex primary colors such as "#241773"; null until load.py has saved them
+		String homeColor,
+		String awayColor,
 		// Integer (not int) because scores are NULL until the game is played
 		Integer homeScore,
 		Integer awayScore,
