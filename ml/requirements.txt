@@ -1,4 +1,5 @@
 nflreadpy
 polars
 psycopg[binary]
+scikit-learn
 tzdata

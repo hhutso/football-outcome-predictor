@@ -2,7 +2,7 @@
 
 A web app that predicts NFL game outcomes from play-by-play data.
 
-**Status:** in progress. The database, the `GET /games` endpoint and data loading work: teams, games and per-team play-by-play stats (EPA per play, success rate, yards, turnovers) for 2015–2026. The model, predictions and frontend are not built yet.
+**Status:** in progress. The database, the `GET /games` endpoint and data loading work: teams, games and per-team play-by-play stats (EPA per play, success rate, yards, turnovers) for 2015–2026. A baseline logistic regression is trained on 2015–2023 and evaluated on later seasons. Stored predictions and the frontend are not built yet.
 
 ## Tech stack
 | Layer | Choice |
