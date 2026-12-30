@@ -21,10 +21,11 @@ def train_and_predict(games, season):
     train = games.filter(pl.col("season") < season)
     # Scaling puts rest days (around ±7) and EPA (around ±0.2) on the same scale, which
     # logistic regression's built-in regularization needs to treat the features fairly
-    model = make_pipeline(StandardScaler(), LogisticRegression())
+    model = make_pipeline(StandardScaler(), LogisticRegression())  # must match predict.py
     model.fit(train.select(FEATURE_COLUMNS).to_numpy(), train["home_win"].to_numpy())
 
     season_games = games.filter(pl.col("season") == season)
+    # predict_proba gives [P(home loses), P(home wins)] for each game; column 1 is the home win
     home_win_prob = model.predict_proba(season_games.select(FEATURE_COLUMNS).to_numpy())[:, 1]
     return model, season_games.with_columns(home_win_prob=pl.Series(home_win_prob))
 
