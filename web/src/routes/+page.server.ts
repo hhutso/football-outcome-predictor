@@ -13,6 +13,7 @@ type Prediction = {
 	awayTeamId: string;
 	homeColor: string | null;
 	awayColor: string | null;
+	awaySecondaryColor: string | null;
 	homeScore: number | null;
 	awayScore: number | null;
 	modelVersion: string;

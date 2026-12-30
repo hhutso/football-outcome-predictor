@@ -30,6 +30,7 @@ public class PredictionController {
 				SELECT p.game_id, g.season, g.week, g.game_type, g.kickoff_at, g.home_team_id,
 				       g.away_team_id, home_team.primary_color AS home_color,
 				       away_team.primary_color AS away_color,
+				       away_team.secondary_color AS away_secondary_color,
 				       g.home_score, g.away_score, p.model_version, p.home_win_prob, p.created_at
 				FROM predictions p
 				JOIN games g ON g.game_id = p.game_id
@@ -72,6 +73,7 @@ public class PredictionController {
 				SELECT p.game_id, g.season, g.week, g.game_type, g.kickoff_at, g.home_team_id,
 				       g.away_team_id, home_team.primary_color AS home_color,
 				       away_team.primary_color AS away_color,
+				       away_team.secondary_color AS away_secondary_color,
 				       g.home_score, g.away_score, p.model_version, p.home_win_prob, p.created_at
 				FROM predictions p
 				JOIN games g ON g.game_id = p.game_id

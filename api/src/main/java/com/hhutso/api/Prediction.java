@@ -14,6 +14,8 @@ public record Prediction(
 		// Hex primary colors such as "#241773"; null until load.py has saved them
 		String homeColor,
 		String awayColor,
+		// The frontend uses this when the away color looks too much like the home color
+		String awaySecondaryColor,
 		// Integer (not int) because scores are NULL until the game is played
 		Integer homeScore,
 		Integer awayScore,

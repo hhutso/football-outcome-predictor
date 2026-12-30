@@ -29,6 +29,32 @@
 		return Math.round(game.homeWinProb * 100);
 	}
 
+	// Below this distance two colors look alike on the bar. A starting guess to check by eye,
+	// not a measured number; for scale, black to white is about 441.
+	const SIMILAR_COLOR_DISTANCE = 80;
+
+	// Straight-line distance between two '#rrggbb' colors, with red, green and blue as the 3 axes
+	function colorDistance(a: string, b: string) {
+		// Hex digits 1–2 are red, 3–4 green, 5–6 blue
+		const differences = [1, 3, 5].map(
+			(i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)
+		);
+		return Math.hypot(...differences);
+	}
+
+	// The home team keeps its color; the away team switches to its secondary when the two look alike
+	function awayBarColor(game: Game) {
+		if (
+			game.homeColor &&
+			game.awayColor &&
+			game.awaySecondaryColor &&
+			colorDistance(game.homeColor, game.awayColor) < SIMILAR_COLOR_DISTANCE
+		) {
+			return game.awaySecondaryColor;
+		}
+		return game.awayColor;
+	}
+
 	// A fixed time zone, because the page is rendered on the server, whose zone may differ from the viewer's
 	function formatKickoff(kickoffAt: string) {
 		return new Date(kickoffAt).toLocaleString('en-US', {
@@ -87,7 +113,7 @@
 		<!-- The bar's away part is as wide as the away team's win chance.
 		     A null color leaves out the style, so the CSS placeholder color shows instead. -->
 		<div class="bar" style:background={game.homeColor}>
-			<div class="away" style:width="{100 - home}%" style:background={game.awayColor}></div>
+			<div class="away" style:width="{100 - home}%" style:background={awayBarColor(game)}></div>
 		</div>
 	</li>
 {/snippet}
@@ -110,10 +136,10 @@
 		padding: 1.5rem 1rem;
 	}
 
-	/* Impact is a bold, narrow font that ships with most computers, so nothing is downloaded */
+	/* Racing Sans One comes from Google Fonts (linked in +layout.svelte); Impact is the fallback */
 	select,
 	h2 {
-		font-family: Impact, 'Arial Narrow Bold', sans-serif;
+		font-family: 'Racing Sans One', Impact, sans-serif;
 		font-weight: normal;
 		letter-spacing: 0.02em;
 	}
