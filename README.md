@@ -2,7 +2,7 @@
 
 A web app that predicts NFL game outcomes from play-by-play data.
 
-**Status:** in progress. The database, the `GET /games` endpoint and data loading work: teams, games and per-team play-by-play stats (EPA per play, success rate, yards, turnovers) for 2015–2026. A logistic regression is evaluated on later seasons, `ml/predict.py` stores win probabilities for upcoming games in the database, and `GET /predictions` returns them. The frontend is not built yet.
+**Status:** in progress. The database, the `GET /games` endpoint and data loading work: teams, games and per-team play-by-play stats (EPA per play, success rate, yards, turnovers) for 2015–2026. A logistic regression is evaluated on later seasons, `ml/predict.py` stores win probabilities for upcoming games in the database, and the API returns them along with each week's accuracy so far. The frontend shows a week's games with win probabilities and an accuracy meter, plus a playoff bracket page that fills in as matchups are set.
 
 ## Tech stack
 | Layer | Choice |
