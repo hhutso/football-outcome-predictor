@@ -31,6 +31,7 @@ public class PredictionController {
 				       g.away_team_id, home_team.primary_color AS home_color,
 				       away_team.primary_color AS away_color,
 				       away_team.secondary_color AS away_secondary_color,
+				       home_team.conference,
 				       g.home_score, g.away_score, p.model_version, p.home_win_prob, p.created_at
 				FROM predictions p
 				JOIN games g ON g.game_id = p.game_id
@@ -64,6 +65,33 @@ public class PredictionController {
 				.list();
 	}
 
+	// Accuracy is calculated from scores each time instead of stored, so it grows as the week's games finish.
+	// The pick is the home team at 50% or more. Unplayed games and ties (no winner) are left out.
+	// COUNT returns BIGINT, so it is cast to INT to match the record.
+	@GetMapping("/predictions/accuracy")
+	public WeekAccuracy weekAccuracy(
+			@RequestParam int season,
+			@RequestParam int week,
+			@RequestParam(defaultValue = "logreg-v1") String modelVersion) {
+		return jdbc.sql("""
+				SELECT CAST(COUNT(*) FILTER (
+				           WHERE (p.home_win_prob >= 0.5) = (g.home_score > g.away_score)) AS INT) AS correct,
+				       CAST(COUNT(*) AS INT) AS played
+				FROM predictions p
+				JOIN games g ON g.game_id = p.game_id
+				WHERE p.model_version = :modelVersion
+				  AND g.season = :season
+				  AND g.week = :week
+				  AND g.home_score IS NOT NULL
+				  AND g.home_score <> g.away_score
+				""")
+				.param("modelVersion", modelVersion)
+				.param("season", season)
+				.param("week", week)
+				.query(WeekAccuracy.class)
+				.single();
+	}
+
 	// "This week" = the week of the earliest predicted game that hasn't been played yet.
 	// Games already played that week stay in, so their scores show next to the picks.
 	// When nothing is left to play, the subquery finds no row and the list is empty.
@@ -74,6 +102,7 @@ public class PredictionController {
 				       g.away_team_id, home_team.primary_color AS home_color,
 				       away_team.primary_color AS away_color,
 				       away_team.secondary_color AS away_secondary_color,
+				       home_team.conference,
 				       g.home_score, g.away_score, p.model_version, p.home_win_prob, p.created_at
 				FROM predictions p
 				JOIN games g ON g.game_id = p.game_id

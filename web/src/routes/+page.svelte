@@ -67,18 +67,24 @@
 	}
 </script>
 
-<main>
-	<header>
-		{#if data.weeks.length > 0}
-			<!-- value= (not bind:value) because the URL decides the week; the dropdown only changes the URL -->
-			<select aria-label="Week" value={shownWeek} onchange={changeWeek}>
-				{#each data.weeks as w (`${w.season}-${w.week}`)}
-					<option value="{w.season}-{w.week}">{weekLabel(w.gameType, w.week)}</option>
-				{/each}
-			</select>
-		{/if}
-	</header>
+<header class="top-bar">
+	{#if data.weeks.length > 0}
+		<!-- value= (not bind:value) because the URL decides the week; the dropdown only changes the URL -->
+		<select class="racing" aria-label="Week" value={shownWeek} onchange={changeWeek}>
+			{#each data.weeks as w (`${w.season}-${w.week}`)}
+				<option value="{w.season}-{w.week}">{weekLabel(w.gameType, w.week)}</option>
+			{/each}
+		</select>
+	{/if}
 
+	{#if data.accuracy}
+		{@render accuracyMeter(data.accuracy.correct, data.accuracy.played)}
+	{/if}
+
+	<a href="/playoffs">Playoff bracket</a>
+</header>
+
+<main>
 	{#if data.predictions.length === 0}
 		<p>No upcoming games</p>
 	{/if}
@@ -90,21 +96,36 @@
 	</ul>
 </main>
 
+<!-- Recalculated by the API on every page load, so it fills in as the week's scores are saved -->
+{#snippet accuracyMeter(correct: number, played: number)}
+	<div class="accuracy">
+		{#if played === 0}
+			No games played yet
+		{:else}
+			<span>{correct} / {played} correct ({Math.round((correct / played) * 100)}%)</span>
+			<div class="meter">
+				<div class="meter-fill" style:width="{(correct / played) * 100}%"></div>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
 <!-- A snippet is a reusable chunk of markup; here it lets home % be computed once per game -->
 {#snippet gameCard(game: Game, home: number)}
 	<li class="card">
-		<h2>{game.awayTeamId} vs. {game.homeTeamId}</h2>
+		<h2 class="racing">{game.awayTeamId} vs. {game.homeTeamId}</h2>
 		<div class="kickoff">
 			{game.homeScore !== null ? 'Final' : formatKickoff(game.kickoffAt)}
 		</div>
 
 		<!-- Each class in the object is added only when its value is true -->
-		<div class={{ team: true, picked: home < 50 }}>
+		<!-- Picks use the exact probability, like the API's accuracy count, not the rounded % -->
+		<div class={{ team: true, picked: game.homeWinProb < 0.5 }}>
 			<span>{game.awayTeamId}</span>
 			<span class="score">{game.awayScore ?? ''}</span>
 			<span class="percent">{100 - home}%</span>
 		</div>
-		<div class={{ team: true, picked: home >= 50 }}>
+		<div class={{ team: true, picked: game.homeWinProb >= 0.5 }}>
 			<span>@ {game.homeTeamId}</span>
 			<span class="score">{game.homeScore ?? ''}</span>
 			<span class="percent">{home}%</span>
@@ -119,31 +140,6 @@
 {/snippet}
 
 <style>
-	/* The dark gradient sits on top of the photo so white text stays readable */
-	:global(body) {
-		margin: 0;
-		min-height: 100vh;
-		background:
-			linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
-			url('/allegiant.png') center / cover fixed;
-		color: white;
-		font-family: system-ui, sans-serif;
-	}
-
-	main {
-		max-width: 64rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem;
-	}
-
-	/* Racing Sans One comes from Google Fonts (linked in +layout.svelte); Impact is the fallback */
-	select,
-	h2 {
-		font-family: 'Racing Sans One', Impact, sans-serif;
-		font-weight: normal;
-		letter-spacing: 0.02em;
-	}
-
 	select {
 		font-size: 1.5rem;
 		color: white;
@@ -160,6 +156,28 @@
 	h2 {
 		font-size: 1.2rem;
 		margin: 0 0 0.25rem;
+	}
+
+	/* margin-left: auto pushes the meter (and the link after it) to the right end of the bar */
+	.accuracy {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		font-size: 0.9rem;
+	}
+
+	.meter {
+		width: 8rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.2);
+		overflow: hidden;
+	}
+
+	.meter-fill {
+		height: 100%;
+		background: #22c55e;
 	}
 
 	/* As many 14rem-wide columns as fit: 4 on a laptop, fewer on a phone */

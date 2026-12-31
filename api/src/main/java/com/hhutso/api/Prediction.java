@@ -16,6 +16,8 @@ public record Prediction(
 		String awayColor,
 		// The frontend uses this when the away color looks too much like the home color
 		String awaySecondaryColor,
+		// The home team's conference ("AFC" or "NFC"); both teams share it in every playoff game but the Super Bowl
+		String conference,
 		// Integer (not int) because scores are NULL until the game is played
 		Integer homeScore,
 		Integer awayScore,

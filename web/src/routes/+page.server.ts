@@ -1,32 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { API_URL } from '$app/env/private';
+import type { Prediction, PredictionWeek, WeekAccuracy } from '#lib';
 import type { PageServerLoad } from './$types';
-
-// Same fields as Prediction.java; dates arrive from JSON as ISO strings
-type Prediction = {
-	gameId: string;
-	season: number;
-	week: number;
-	gameType: string;
-	kickoffAt: string;
-	homeTeamId: string;
-	awayTeamId: string;
-	homeColor: string | null;
-	awayColor: string | null;
-	awaySecondaryColor: string | null;
-	homeScore: number | null;
-	awayScore: number | null;
-	modelVersion: string;
-	homeWinProb: number;
-	createdAt: string;
-};
-
-// Same fields as PredictionWeek.java
-type PredictionWeek = {
-	season: number;
-	week: number;
-	gameType: string;
-};
 
 // Runs on the SvelteKit server, so the browser never calls the Java API directly (no CORS needed).
 // It runs again whenever the URL's ?season=&week= changes.
@@ -52,5 +27,17 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 
 	const predictions: Prediction[] = await predictionsResponse.json();
 	const weeks: PredictionWeek[] = await weeksResponse.json();
-	return { predictions, weeks };
+
+	// Asked for after the predictions, because "this week" is only known once they arrive
+	const accuracy = predictions[0] ? await loadAccuracy(predictions[0]) : null;
+	return { predictions, weeks, accuracy };
+
+	async function loadAccuracy(game: Prediction): Promise<WeekAccuracy> {
+		const query = new URLSearchParams({ season: `${game.season}`, week: `${game.week}` });
+		const response = await fetch(`${API_URL}/predictions/accuracy?${query}`);
+		if (!response.ok) {
+			error(502, 'Could not load accuracy from the API');
+		}
+		return response.json();
+	}
 };
